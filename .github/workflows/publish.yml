@@ -13,20 +13,20 @@ jobs:
     name: build sdist + wheel
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Build
         run: |
           python -m pip install --upgrade pip build
           python -m build
-
       - name: Check dist
         run: ls -l dist/
-
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -43,5 +43,4 @@ jobs:
         with:
           name: dist
           path: dist/
-
       - uses: pypa/gh-action-pypi-publish@release/v1
