@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.tmp_install/
+.venv/
+venv/
+.idea/
+.vscode/
+*.log
+# 根目录原始素材（真实副本在 objoke/experiments/data/ 里）
+/1.html
+/metrorun.html
+/three_body.html
+/test.py
+/Rocket.c
+/Rocket.exe
+

@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.exe binary
+*.pyc binary
+# 随包发布的素材保持原样，不做换行符转换（避免 wheel 内容被改动）
+objoke/experiments/data/* -text

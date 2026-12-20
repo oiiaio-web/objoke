@@ -1,0 +1,54 @@
+{
+  "version": "0.1.0",
+  "note": "objoke.experiments 收录的作者奇怪代码，仅供娱乐学习，不保证稳定。",
+  "items": [
+    {
+      "key": "flood_escape",
+      "file": "flood_escape.html",
+      "title": "Roblox 洪水逃生 3D",
+      "kind": "html",
+      "lang": "html",
+      "desc": "网页版 3D 洪水逃生小游戏，纯前端、手机全屏可玩。"
+    },
+    {
+      "key": "zombie_run",
+      "file": "zombie_run.html",
+      "title": "丧尸围城（手机版）",
+      "kind": "html",
+      "lang": "html",
+      "desc": "Canvas 写的丧尸生存小游戏，虚拟摇杆 + 触屏操作。"
+    },
+    {
+      "key": "three_body",
+      "file": "three_body.html",
+      "title": "三体模拟（碰撞开关版）",
+      "kind": "html",
+      "lang": "html",
+      "desc": "三体引力数值模拟，带碰撞开关，纯前端 Canvas。"
+    },
+    {
+      "key": "algo_race",
+      "file": "algo_race.py",
+      "title": "八算法扩张竞速",
+      "kind": "py",
+      "lang": "python",
+      "desc": "pygame 写的八种搜索算法（BFS/DFS/随机/贪心/双向BFS/A*/Prim/边界）同时扩张比速度。依赖 pygame。"
+    },
+    {
+      "key": "rocket",
+      "file": "Rocket.c",
+      "title": "火箭发射（C 源码）",
+      "kind": "c",
+      "lang": "c",
+      "desc": "控制台火箭发射动画，燃料/高度/速度实时模拟，Windows 下 chcp 防乱码。"
+    },
+    {
+      "key": "rocket_exe",
+      "file": "Rocket.exe",
+      "title": "火箭发射（已编译 exe）",
+      "kind": "exe",
+      "lang": "binary",
+      "desc": "上面那份 Rocket.c 编译出的 Windows 控制台程序，双击即可运行。"
+    }
+  ]
+}

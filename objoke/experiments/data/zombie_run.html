@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>丧尸围城 - 手机版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;font-family:Arial;background:#000;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:absolute;top:10px;left:10px;color:#fff;font-size:14px;text-shadow:2px 2px 4px #000;background:rgba(0,0,0,0.6);padding:10px;border-radius:8px;line-height:1.8;width:auto;min-width:200px}
+#buttons{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:90%}
+button{padding:10px 16px;border-radius:10px;border:none;font-size:13px;font-weight:bold;color:white;box-shadow:2px 2px 6px rgba(0,0,0,0.5);pointer-events:auto}
+#buildWall{background:#4CAF50}
+#buildTower{background:#8B4513}
+#restart{background:#f44336}
+#shootBtn{background:#ff9800;border-radius:50%;width:60px;height:60px;position:absolute;bottom:150px;right:20px;font-size:14px;padding:0}
+#buildBtn{background:#2196F3;border-radius:50%;width:60px;height:60px;position:absolute;bottom:150px;left:20px;font-size:12px;padding:0}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+<div>☀️/🌙 时间: <span id="timeDisplay">白天</span></div>
+<div>❤️ HP: <span id="hp">100</span>/100</div>
+<div>🪵 木材: <span id="wood">0</span> &nbsp; 🪨 石头: <span id="stone">0</span></div>
+<div>💀 击杀: <span id="kills">0</span></div>
+</div>
+<button id="restart" style="position:absolute;top:10px;right:10px;padding:8px 12px;">🔄 重开</button>
+<button id="shootBtn">🔫 射击</button>
+<button id="buildBtn">🔨 建造</button>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = {x: canvas.width/2, y: canvas.height/2, hp: 100, maxHp: 100, wood: 0, stone: 0, speed: 5};
+let buildings = [];
+let zombies = [];
+let resources = [];
+let bullets = [];
+let score = 0;
+let DAY = 0;
+let dayClock = 0;
+let dayTime = 30;  // 30秒白天
+let nightTime = 20; // 20秒黑夜
+let buildMode = 0;
+let lastTime = Date.now();
+let isGameOver = false;
+
+// 初始资源
+for(let i=0; i<30; i++) resources.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, type: Math.random()>0.5 ? 0 : 1, amount: 5});
+
+// 触摸摇杆
+let joystick = {active: false, x: 0, y: 0, startX: 0, startY: 0};
+
+canvas.addEventListener('touchstart', (e) => {
+    let t = e.touches[0];
+    joystick.startX = t.clientX;
+    joystick.startY = t.clientY;
+    joystick.active = true;
+});
+
+canvas.addEventListener('touchmove', (e) => {
+    let t = e.touches[0];
+    joystick.x = t.clientX - joystick.startX;
+    joystick.y = t.clientY - joystick.startY;
+});
+
+canvas.addEventListener('touchend', () => {
+    joystick.active = false;
+    joystick.x = 0;
+    joystick.y = 0;
+});
+
+// 鼠标控制
+canvas.addEventListener('mousedown', (e) => {
+    joystick.startX = e.clientX;
+    joystick.startY = e.clientY;
+    joystick.active = true;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    if(joystick.active) {
+        joystick.x = e.clientX - joystick.startX;
+        joystick.y = e.clientY - joystick.startY;
+    }
+});
+
+canvas.addEventListener('mouseup', () => {
+    joystick.active = false;
+    joystick.x = 0;
+    joystick.y = 0;
+});
+
+function checkCollision(x, y, radius) {
+    for(let b of buildings) {
+        let dist = Math.hypot(x - b.x, y - b.y);
+        if(dist < radius + 18) return true;
+    }
+    return false;
+}
+
+function buildStructure(type) {
+    if(isGameOver) return;
+    if(type === 0 && player.wood >= 2) {
+        player.wood -= 2;
+        buildings.push({x: player.x, y: player.y, type: 0, hp: 100, maxHp: 100});
+    }
+    if(type === 1 && player.wood >= 3 && player.stone >= 1) {
+        player.wood -= 3;
+        player.stone -= 1;
+        buildings.push({x: player.x, y: player.y, type: 1, hp: 150, maxHp: 150});
+    }
+}
+
+function spawnZombie() {
+    let side = Math.floor(Math.random()*4);
+    let x, y;
+    if(side === 0) {x = -30; y = Math.random()*canvas.height;}
+    if(side === 1) {x = canvas.width+30; y = Math.random()*canvas.height;}
+    if(side === 2) {x = Math.random()*canvas.width; y = -30;}
+    if(side === 3) {x = Math.random()*canvas.width; y = canvas.height+30;}
+    zombies.push({x, y, hp: 40, speed: 2, size: 20});
+}
+
+function collectResources() {
+    for(let r of resources) {
+        let dist = Math.hypot(player.x - r.x, player.y - r.y);
+        if(dist < 35 && r.amount > 0) {
+            if(r.type === 0) player.wood++;
+            else player.stone++;
+            r.amount--;
+            if(r.amount <= 0) {
+                let idx = resources.indexOf(r);
+                if(idx > -1) resources.splice(idx, 1);
+            }
+        }
+    }
+}
+
+function spawnNewResource() {
+    if(resources.length < 30) {
+        resources.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, type: Math.random()>0.5 ? 0 : 1, amount: 5});
+    }
+}
+
+function updateGame(dt) {
+    if(isGameOver) return;
+    dayClock += dt;
+    
+    // 昼夜切换
+    if(DAY === 0 && dayClock >= dayTime) {
+        DAY = 1;
+        dayClock = 0;
+        for(let i=0; i<15; i++) spawnZombie();
+    } else if(DAY === 1 && dayClock >= nightTime) {
+        DAY = 0;
+        dayClock = 0;
+        zombies = [];
+    }
+    
+    // 物资刷新
+    if(Math.random() < dt * 0.3) spawnNewResource();
+    
+    // 丧尸移动和攻击
+    if(DAY === 1) {
+        for(let i = zombies.length - 1; i >= 0; i--) {
+            let z = zombies[i];
+            let dx = player.x - z.x;
+            let dy = player.y - z.y;
+            let dist = Math.hypot(dx, dy);
+            
+            // 避开建筑
+            if(checkCollision(z.x + dx/dist * z.speed, z.y, z.size)) {
+                z.speed = 0;
+            } else if(checkCollision(z.x, z.y + dy/dist * z.speed, z.size)) {
+                z.speed = 0;
+            } else {
+                z.x += dx/dist * z.speed;
+                z.y += dy/dist * z.speed;
+            }
+            
+            if(dist < 25) {
+                player.hp -= 10 * dt;
+                if(player.hp <= 0) {
+                    isGameOver = true;
+                    player.hp = 0;
+                }
+            }
+        }
+    }
+    
+    // 收集资源
+    collectResources();
+}
+
+function draw() {
+    // 背景
+    ctx.fillStyle = DAY === 0 ? '#2d5a27' : '#0d1b2a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // 资源
+    for(let r of resources) {
+        if(r.amount > 0) {
+            ctx.fillStyle = r.type === 0 ? '#8B4513' : '#696969';
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 12, 0, Math.PI*2);
+            ctx.fill();
+        }
+    }
+    
+    // 建筑
+    for(let b of buildings) {
+        ctx.fillStyle = b.type === 0 ? '#666' : '#8B4513';
+        ctx.fillRect(b.x-15, b.y-15, 30, 30);
+        if(b.hp < b.maxHp) {
+            ctx.fillStyle = 'red';
+            ctx.fillRect(b.x-15, b.y-22, 30, 3);
+        }
+    }
+    
+    // 丧尸
+    for(let z of zombies) {
+        ctx.fillStyle = '#2E8B57';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.size, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = 'red';
+        ctx.beginPath();
+        ctx.arc(z.x-5, z.y-5, 4, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(z.x+5, z.y-5, 4, 0, Math.PI*2);
+        ctx.fill();
+    }
+    
+    // 玩家
+    if(!isGameOver) {
+        ctx.fillStyle = '#4169E1';
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, 15, 0, Math.PI*2);
+        ctx.fill();
+    } else {
+        ctx.fillStyle = 'red';
+        ctx.font = 'bold 40px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('游戏结束', canvas.width/2, canvas.height/2);
+    }
+    
+    // 更新HUD
+    document.getElementById('timeDisplay').innerText = DAY === 0 ? '☀️ 白天' : '🌙 黑夜';
+    document.getElementById('hp').innerText = Math.floor(player.hp);
+    document.getElementById('wood').innerText = player.wood;
+    document.getElementById('stone').innerText = player.stone;
+    document.getElementById('kills').innerText = score;
+}
+
+function mainLoop() {
+    let now = Date.now();
+    let dt = (now - lastTime) / 1000;
+    lastTime = now;
+    
+    if(joystick.active && !isGameOver) {
+        player.x += joystick.x/20 * player.speed * dt;
+        player.y += joystick.y/20 * player.speed * dt;
+        player.x = Math.max(20, Math.min(canvas.width-20, player.x));
+        player.y = Math.max(20, Math.min(canvas.height-20, player.y));
+    }
+    
+    updateGame(dt);
+    draw();
+    requestAnimationFrame(mainLoop);
+}
+
+document.getElementById('restart').onclick = () => {
+    player = {x: canvas.width/2, y: canvas.height/2, hp: 100, maxHp: 100, wood: 0, stone: 0};
+    zombies = [];
+    score = 0;
+    DAY = 0;
+    dayClock = 0;
+    isGameOver = false;
+};
+
+document.getElementById('shootBtn').onclick = () => {
+    if(isGameOver) return;
+    for(let i = zombies.length - 1; i >= 0; i--) {
+        let z = zombies[i];
+        let dist = Math.hypot(player.x - z.x, player.y - z.y);
+        if(dist < 200) {
+            z.hp -= 25;
+            if(z.hp <= 0) {
+                zombies.splice(i, 1);
+                score++;
+            }
+        }
+    }
+};
+
+document.getElementById('buildBtn').onclick = () => {
+    if(isGameOver) return;
+    if(buildMode === 0) {
+        buildMode = 1;
+        document.getElementById('buildBtn').innerText = '🔨 建造塔';
+    } else {
+        buildMode = 0;
+        document.getElementById('buildBtn').innerText = '🔨 建造墙';
+    }
+};
+
+canvas.addEventListener('click', (e) => {
+    if(isGameOver) return;
+    if(e.target === canvas) {
+        let x = e.clientX;
+        let y = e.clientY;
+        let dist = Math.hypot(player.x - x, player.y - y);
+        if(dist > 50) {
+            if(buildMode === 0) buildStructure(0);
+            else buildStructure(1);
+        }
+    }
+});
+
+mainLoop();
+</script>
+</body>
+</html>

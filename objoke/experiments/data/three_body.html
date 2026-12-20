@@ -1,0 +1,530 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>三体模拟｜碰撞开关版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: system-ui;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .panel {
+            position: fixed;
+            left: 12px;
+            top: 12px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 12px;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 13px;
+            z-index: 10;
+            max-width: 220px;
+        }
+        .info-panel {
+            position: fixed;
+            right: 12px;
+            top: 12px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 12px;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 12px;
+            z-index: 10;
+            min-width: 180px;
+        }
+        .item {
+            margin: 7px 0;
+        }
+        input[type="range"] {
+            width: 150px;
+        }
+        select {
+            width: 100%;
+            padding: 5px;
+            border-radius: 4px;
+            background: #222;
+            color: white;
+            border: 1px solid #444;
+        }
+        button {
+            width: 100%;
+            padding: 6px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            margin: 3px 0;
+        }
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+        .info-text {
+            line-height: 1.5;
+            margin: 4px 0;
+        }
+        .red {
+            color: #ff5555;
+        }
+        .green {
+            color: #4ade80;
+        }
+        .blue {
+            color: #60a5fa;
+        }
+        .warn {
+            color: #ffcc44;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <!-- 左侧控制面板 -->
+    <div class="panel">
+        <div class="item">
+            <select id="mainMenu">
+                <option value="none">=== 设置菜单 ===</option>
+                <option value="basic">基础参数</option>
+                <option value="mass">星体质量</option>
+                <option value="scene">场景预设</option>
+            </select>
+        </div>
+
+        <!-- 基础参数（碰撞开关） -->
+        <div id="panelBasic" class="hidden">
+            <div class="item">模拟速度 <input id="speedSlider" type="range" min="0.005" max="0.03" step="0.001" value="0.015" /></div>
+            <div class="item">全局引力G <input id="gSlider" type="range" min="1000" max="100000" step="1000" value="24000" /></div>
+            <div class="item">轨迹长度 <input id="trailSlider" type="range" min="60" max="600" step="20" value="260" /></div>
+            <div class="item">
+                <label>开启星球碰撞 </label>
+                <input id="collisionSwitch" type="checkbox" checked />
+            </div>
+        </div>
+
+        <!-- 星体质量 -->
+        <div id="panelMass" class="hidden">
+            <div class="item red">??红球质量 <input id="m1Slider" type="range" min="1" max="60" step="1" value="12" /></div>
+            <div class="item green">??绿球质量 <input id="m2Slider" type="range" min="1" max="60" step="1" value="12" /></div>
+            <div class="item blue">??蓝球质量 <input id="m3Slider" type="range" min="1" max="60" step="1" value="12" /></div>
+        </div>
+
+        <!-- 场景预设 -->
+        <div id="panelScene" class="hidden">
+            <div class="item">
+                <select id="sceneSelect">
+                    <option value="">选择场景</option>
+                    <option value="chaos">混沌三体模式</option>
+                    <option value="figure8">8字形稳定轨道</option>
+                    <option value="binary">双星系统(单卫星)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button id="btnResetView">重置视角</button>
+            <button id="btnResetSim">重置模拟</button>
+        </div>
+    </div>
+
+    <!-- 右侧数据面板 -->
+    <div class="info-panel">
+        <div class="info-text red">??红球速度：<span id="v1">0.00</span></div>
+        <div class="info-text green">??绿球速度：<span id="v2">0.00</span></div>
+        <div class="info-text blue">??蓝球速度：<span id="v3">0.00</span></div>
+        <div class="info-text">系统总能量：<span id="totalE">0.00</span></div>
+        <div class="info-text warn" id="escapeTip">状态：稳定束缚</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        let view = { scale: 1, offsetX: 0, offsetY: 0 };
+        let touch = { startDist: 0, startX: 0, startY: 0, isDrag: false };
+
+        let dt = 0.015;
+        let G = 24000;
+        let maxTrail = 260;
+        let bodies = [];
+        let collisions = [];
+
+        // 碰撞开关
+        let enableCollision = true;
+        const collisionSwitch = document.getElementById("collisionSwitch");
+        collisionSwitch.onchange = () => {
+            enableCollision = collisionSwitch.checked;
+        };
+
+        // 主菜单切换
+        const mainMenu = document.getElementById("mainMenu");
+        const panelBasic = document.getElementById("panelBasic");
+        const panelMass = document.getElementById("panelMass");
+        const panelScene = document.getElementById("panelScene");
+
+        mainMenu.onchange = () => {
+            panelBasic.classList.add("hidden");
+            panelMass.classList.add("hidden");
+            panelScene.classList.add("hidden");
+            if (mainMenu.value === "basic") panelBasic.classList.remove("hidden");
+            if (mainMenu.value === "mass") panelMass.classList.remove("hidden");
+            if (mainMenu.value === "scene") panelScene.classList.remove("hidden");
+        };
+
+        // 场景下拉
+        document.getElementById("sceneSelect").onchange = e => {
+            const val = e.target.value;
+            if (val === "chaos") resetSimulation();
+            if (val === "figure8") loadScene8();
+            if (val === "binary") loadSceneBinary();
+            e.target.value = "";
+        };
+
+        // 滑块绑定
+        document.getElementById("speedSlider").oninput = e => dt = Number(e.target.value);
+        document.getElementById("gSlider").oninput = e => {
+            G = Number(e.target.value);
+            if (G > 60000) dt = 0.009;
+            else if (G > 30000) dt = 0.012;
+            else if (G > 15000) dt = 0.014;
+            else dt = 0.015;
+        };
+        document.getElementById("trailSlider").oninput = e => maxTrail = Number(e.target.value);
+
+        document.getElementById("btnResetView").onclick = () => {
+            view.scale = 1;
+            view.offsetX = canvas.width / 2;
+            view.offsetY = canvas.height / 2;
+        };
+        document.getElementById("btnResetSim").onclick = resetSimulation;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            view.offsetX = canvas.width / 2;
+            view.offsetY = canvas.height / 2;
+        }
+        resize();
+        window.addEventListener("resize", resize);
+
+        class Body {
+            constructor(x, y, vx, vy, mass, radius, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.mass = mass;
+                this.radius = radius;
+                this.color = color;
+                this.trail = [];
+            }
+            applyForce(fx, fy) {
+                this.vx += fx / this.mass * dt;
+                this.vy += fy / this.mass * dt;
+                const maxSpeed = 2200;
+                const sp = Math.hypot(this.vx, this.vy);
+                if (sp > maxSpeed) {
+                    const s = maxSpeed / sp;
+                    this.vx *= s;
+                    this.vy *= s;
+                }
+            }
+            update() {
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > maxTrail) this.trail.shift();
+            }
+            draw() {
+                const sx = this.x * view.scale + view.offsetX;
+                const sy = this.y * view.scale + view.offsetY;
+                const sr = this.radius * view.scale;
+                if (this.trail.length > 1) {
+                    const grad = ctx.createLinearGradient(
+                        this.trail[0].x * view.scale + view.offsetX,
+                        this.trail[0].y * view.scale + view.offsetY,
+                        this.trail.at(-1).x * view.scale + view.offsetX,
+                        this.trail.at(-1).y * view.scale + view.offsetY
+                    );
+                    grad.addColorStop(0, this.color + "00");
+                    grad.addColorStop(1, this.color + "ff");
+                    ctx.beginPath();
+                    ctx.moveTo(this.trail[0].x * view.scale + view.offsetX, this.trail[0].y * view.scale + view.offsetY);
+                    for (let p of this.trail) ctx.lineTo(p.x * view.scale + view.offsetX, p.y * view.scale + view.offsetY);
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr * 1.6, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = 0.3;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+            getSpeed() { return Math.hypot(this.vx, this.vy); }
+        }
+
+        function calcGravity(a, b) {
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const distSq = dx * dx + dy * dy;
+            const softDist = 18;
+            const r = Math.sqrt(distSq + softDist * softDist);
+            let force = G * a.mass * b.mass / (r * r);
+            const closeRange = 35;
+            let extra = 1;
+            if (r < closeRange) extra = 1 + (1 - r / closeRange) * 1.5;
+            force *= extra;
+            const fx = force * dx / r;
+            const fy = force * dy / r;
+            return { fx, fy };
+        }
+
+        // 引力网格
+        function drawGravityGrid() {
+            const gridSize = 40;
+            const cols = Math.ceil(canvas.width / gridSize);
+            const rows = Math.ceil(canvas.height / gridSize);
+            ctx.strokeStyle = "rgba(100,180,255,0.15)";
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= cols; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+            }
+            for (let j = 0; j <= rows; j++) {
+                ctx.beginPath();
+                ctx.moveTo(0, j * gridSize);
+                ctx.lineTo(canvas.width, j * gridSize);
+                ctx.stroke();
+            }
+        }
+
+        // 碰撞检测合并（受开关控制）
+        function checkCollisions() {
+            if (!enableCollision) return;
+            const thresh = 25;
+            for (let i = 0; i < bodies.length; i++) {
+                for (let j = i + 1; j < bodies.length; j++) {
+                    const dx = bodies[j].x - bodies[i].x;
+                    const dy = bodies[j].y - bodies[i].y;
+                    const d = Math.hypot(dx, dy);
+                    if (d < thresh) {
+                        const sx = (bodies[i].x + bodies[j].x) / 2 * view.scale + view.offsetX;
+                        const sy = (bodies[i].y + bodies[j].y) / 2 * view.scale + view.offsetY;
+                        collisions.push({ x: sx, y: sy, r: 5, maxR: 80, alpha: 1 });
+                        const m1 = bodies[i].mass,
+                            m2 = bodies[j].mass;
+                        const mx = (bodies[i].x * m1 + bodies[j].x * m2) / (m1 + m2);
+                        const my = (bodies[i].y * m1 + bodies[j].y * m2) / (m1 + m2);
+                        const vx = (bodies[i].vx * m1 + bodies[j].vx * m2) / (m1 + m2);
+                        const vy = (bodies[i].vy * m1 + bodies[j].vy * m2) / (m1 + m2);
+                        bodies.splice(j, 1);
+                        bodies.splice(i, 1);
+                        bodies.push(new Body(mx, my, vx, vy, m1 + m2, Math.sqrt(m1 + m2) * 3, "#ffaa00"));
+                        syncSliderMass();
+                        return;
+                    }
+                }
+            }
+        }
+
+        function updateCollisions() {
+            for (let i = collisions.length - 1; i >= 0; i--) {
+                const c = collisions[i];
+                c.r += 3;
+                c.alpha -= 0.02;
+                if (c.alpha <= 0) { collisions.splice(i, 1); continue; }
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255,255,255,${c.alpha})`;
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.r * 1.5, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255,200,100,${c.alpha})`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+
+        // 场景
+        function resetSimulation() {
+            const cx = 0,
+                cy = 0;
+            bodies = [
+                new Body(cx - 55, cy, 0, 110, 12, 12, "#ef4444"),
+                new Body(cx + 30, cy - 50, 95, -45, 12, 12, "#22c55e"),
+                new Body(cx + 30, cy + 50, -95, -45, 12, 12, "#3b82f6")
+            ];
+            collisions = [];
+            syncSliderMass();
+        }
+
+        function loadScene8() {
+            bodies = [
+                new Body(-0.9700436, 0, 0.466203685, 0.43236573, 12, 12, "#ef4444"),
+                new Body(0.9700436, 0, 0.466203685, 0.43236573, 12, 12, "#22c55e"),
+                new Body(0, 0, -0.93240737, -0.86473146, 12, 12, "#3b82f6")
+            ];
+            collisions = [];
+            syncSliderMass();
+        }
+
+        function loadSceneBinary() {
+            bodies = [
+                new Body(-60, 0, 0, 60, 22, 14, "#ef4444"),
+                new Body(60, 0, 0, -60, 22, 14, "#22c55e"),
+                new Body(0, -25, 90, 0, 6, 10, "#3b82f6")
+            ];
+            collisions = [];
+            syncSliderMass();
+        }
+
+        function syncSliderMass() {
+            if (bodies.length >= 3) {
+                document.getElementById("m1Slider").value = bodies[0].mass;
+                document.getElementById("m2Slider").value = bodies[1].mass;
+                document.getElementById("m3Slider").value = bodies[2].mass;
+            }
+        }
+
+        function updateMass() {
+            bodies[0].mass = Number(document.getElementById("m1Slider").value);
+            bodies[1].mass = Number(document.getElementById("m2Slider").value);
+            bodies[2].mass = Number(document.getElementById("m3Slider").value);
+        }
+        document.getElementById("m1Slider").oninput = updateMass;
+        document.getElementById("m2Slider").oninput = updateMass;
+        document.getElementById("m3Slider").oninput = updateMass;
+
+        function updateInfoPanel() {
+            const v1 = bodies[0]?.getSpeed().toFixed(2) || "0.00";
+            const v2 = bodies[1]?.getSpeed().toFixed(2) || "0.00";
+            const v3 = bodies[2]?.getSpeed().toFixed(2) || "0.00";
+            document.getElementById("v1").innerText = v1;
+            document.getElementById("v2").innerText = v2;
+            document.getElementById("v3").innerText = v3;
+            let ke = 0;
+            for (let b of bodies) ke += 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy);
+            document.getElementById("totalE").innerText = ke.toFixed(0);
+            let escape = false;
+            for (let b of bodies)
+                if (b.getSpeed() > 450) escape = true;
+            const tip = document.getElementById("escapeTip");
+            if (escape) { tip.innerText = "??星体即将逃逸！";
+                tip.style.color = "#ff6666"; } else { tip.innerText = "状态：稳定束缚";
+                tip.style.color = "#ffcc44"; }
+        }
+
+        // 触摸
+        function getTouchDist(t1, t2) {
+            return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        }
+        canvas.addEventListener("touchstart", e => {
+            e.preventDefault();
+            if (e.touches.length === 1) {
+                touch.startX = e.touches[0].clientX;
+                touch.startY = e.touches[0].clientY;
+                touch.isDrag = true;
+            } else if (e.touches.length >= 2) {
+                touch.startDist = getTouchDist(e.touches[0], e.touches[1]);
+                touch.startScale = view.scale;
+                touch.isDrag = false;
+            }
+        });
+        canvas.addEventListener("touchmove", e => {
+            e.preventDefault();
+            if (e.touches.length === 1 && touch.isDrag) {
+                const dx = e.touches[0].clientX - touch.startX;
+                const dy = e.touches[0].clientY - touch.startY;
+                view.offsetX += dx;
+                view.offsetY += dy;
+                touch.startX = e.touches[0].clientX;
+                touch.startY = e.touches[0].clientY;
+            } else if (e.touches.length >= 2) {
+                const d = getTouchDist(e.touches[0], e.touches[1]);
+                view.scale = touch.startScale * (d / touch.startDist);
+                view.scale = Math.max(0.3, Math.min(view.scale, 3));
+            }
+        });
+        canvas.addEventListener("touchend", () => touch.isDrag = false);
+        canvas.addEventListener("wheel", e => {
+            e.preventDefault();
+            const s = e.deltaY > 0 ? 0.93 : 1.07;
+            view.scale *= s;
+            view.scale = Math.max(0.3, Math.min(view.scale, 3));
+        });
+
+        let dragMouse = false,
+            mx = 0,
+            my = 0;
+        canvas.onmousedown = e => { dragMouse = true;
+            mx = e.clientX;
+            my = e.clientY; };
+        canvas.onmousemove = e => {
+            if (dragMouse) {
+                view.offsetX += e.clientX - mx;
+                view.offsetY += e.clientY - my;
+                mx = e.clientX;
+                my = e.clientY;
+            }
+        };
+        canvas.onmouseup = () => dragMouse = false;
+
+        function loop() {
+            ctx.fillStyle = "rgba(0,0,0,0.18)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawGravityGrid();
+            const forces = bodies.map(() => ({ fx: 0, fy: 0 }));
+            for (let i = 0; i < bodies.length; i++) {
+                for (let j = i + 1; j < bodies.length; j++) {
+                    const { fx, fy } = calcGravity(bodies[i], bodies[j]);
+                    forces[i].fx += fx;
+                    forces[i].fy += fy;
+                    forces[j].fx -= fx;
+                    forces[j].fy -= fy;
+                }
+            }
+            for (let i = 0; i < bodies.length; i++) {
+                bodies[i].applyForce(forces[i].fx, forces[i].fy);
+                bodies[i].update();
+                bodies[i].draw();
+            }
+            checkCollisions();
+            updateCollisions();
+            updateInfoPanel();
+            requestAnimationFrame(loop);
+        }
+
+        resetSimulation();
+        loop();
+    </script>
+</body>
+</html>

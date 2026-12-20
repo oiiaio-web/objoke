@@ -33,6 +33,50 @@ print(ob.info())              # 版本信息
 
 ---
 
+## 奇怪代码仓库 / Experiments
+
+从 **v0.1.0** 开始，除了笑话，`objoke` 里还塞进了作者自己写着玩的实验代码，
+放在 `objoke.experiments` 子里，随包一起发布（不用额外下载）。
+
+| key | 内容 | 类型 |
+| --- | --- | --- |
+| `flood_escape` | Roblox 洪水逃生 3D | html |
+| `zombie_run` | 丧尸围城（手机版） | html |
+| `three_body` | 三体模拟（碰撞开关版） | html |
+| `algo_race` | 八种搜索算法扩张竞速（pygame） | py |
+| `rocket` | 控制台火箭发射 | c |
+| `rocket_exe` | 上面那个的 Windows 编译版 | exe |
+
+```python
+from objoke import experiments
+
+experiments.list()                 # ['flood_escape', 'zombie_run', ...]
+experiments.list(verbose=True)     # 带标题和类型
+
+experiments.show("three_body")     # 直接拿源码字符串
+experiments.get("three_body")      # 拿磁盘上的真实路径（Path）
+experiments.open("three_body")     # 用默认浏览器打开
+experiments.save("algo_race", ".") # 导出到指定目录
+experiments.run("rocket_exe")      # 真正跑起来（py / exe 才支持）
+experiments.weird()                # 随机抽一段
+```
+
+命令行也能用：
+
+```bash
+objoke                  # 随机来个笑话
+objoke --list           # 列出奇怪代码
+objoke three_body       # 打印源码
+objoke --open three_body
+objoke --save algo_race .
+python -m objoke --help # 等价写法
+```
+
+> `algo_race` 需要 `pygame-ce`（已作为依赖安装）；`rocket_exe` 是 Windows 专用；
+> 实验代码仅供娱乐学习，**不保证稳定，不要用在生产环境中**。
+
+---
+
 ## 许可证 / License
 
 本项目采用 **Apache License 2.0**。

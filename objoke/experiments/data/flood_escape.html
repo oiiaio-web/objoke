@@ -1,0 +1,1657 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<!-- 全屏模式 -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Roblox · 洪水逃生3D</title>
+<script src="https://cdn.tailwindcss.com">
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          rbx: {
+            red: "#E2231A",
+            bg: "#000000",
+            header: "#121212",
+            card: "#1A1A1A",
+            hover: "#2B2B2B",
+            border: "#3A3A3A",
+            textGray: "#B8B8B8"
+          }
+        },
+        fontFamily: {
+          rbx: ["Segoe UI", "Roboto", "sans-serif"]
+        }
+      }
+    }
+  }
+</script>
+<style>
+  /* ===== 全局重置 - 完全无留白 ===== */
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  body {
+    background-color: #000000;
+    color: #ffffff;
+    font-family: "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 所有页面容器 - 完全填满屏幕 */
+  .fade-page,
+  .page-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    /* 动态视口高度，适配移动端 */;
+  }
+
+  .server-bg {
+    background-image: radial-gradient(rgba(90, 140, 255, 0.12) 1px, transparent 1px);
+    background-size: 44px 44px;
+    background-color: #000000;
+  }
+
+  .fade-page {
+    transition: opacity 0.32s ease;
+  }
+
+  .load-bar {
+    width: 100%;
+    height: 4px;
+    background: #272830;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .load-prog {
+    height: 100%;
+    background: #E2231A;
+    transition: width 0.07s linear;
+  }
+
+  .rbx-logo-box {
+    width: 42px;
+    height: 42px;
+    background-color: #E2231A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 24px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .rbx-btn-red {
+    background-color: #E2231A;
+    transition: background-color 0.18s;
+    cursor: pointer;
+  }
+  .rbx-btn-red:hover {
+    background-color: #c41e16;
+  }
+  .rbx-btn-red:active {
+    background-color: #a01812;
+  }
+
+  .rbx-input {
+    background-color: #0F0F0F;
+    border: 1px solid #3A3A3A;
+    transition: border-color 0.18s;
+    color: #ffffff;
+  }
+  .rbx-input:focus {
+    outline: none;
+    border-color: #E2231A;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #000000;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #3A3A3A;
+    border-radius: 3px;
+  }
+
+  .game-card {
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .game-card:hover {
+    transform: translateY(-5px);
+    border-color: #E2231A !important;
+    box-shadow: 0 8px 30px rgba(226, 35, 26, 0.3);
+  }
+  .game-card:active {
+    transform: scale(0.97);
+  }
+
+  /* ===== 游戏弹窗 - 完全全屏无留白 ===== */
+  .game-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    background: #000;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .game-box {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    background: #000;
+    overflow: hidden;
+  }
+  .game-close {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    font-size: 32px;
+    cursor: pointer;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: all 0.2s;
+    line-height: 1;
+    padding: 0;
+  }
+  .game-close:hover {
+    color: #E2231A;
+    border-color: #E2231A;
+    background: rgba(0, 0, 0, 0.8);
+  }
+
+  /* 3D游戏容器 - 完全填满 */
+  #game3d-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+  }
+  #game3d-container canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* 3D游戏内的UI覆盖层 - 避开关闭按钮 */
+  #fw-ui {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    color: #fff;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    pointer-events: none;
+    max-width: calc(100% - 80px);
+  }
+  #fw-countdown {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 40px;
+    z-index: 15;
+    text-shadow: 0 0 8px black;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 20px 40px;
+    border-radius: 16px;
+    text-align: center;
+    max-width: 90vw;
+  }
+  #fw-gameOver {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: red;
+    font-size: 36px;
+    display: none;
+    z-index: 20;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 30px;
+    border-radius: 12px;
+    max-width: 90vw;
+  }
+
+  /* 自适应 */
+  @media (max-width: 640px) {
+    .rbx-logo-box {
+      width: 36px;
+      height: 36px;
+      font-size: 20px;
+    }
+    .game-close {
+      width: 40px;
+      height: 40px;
+      font-size: 24px;
+      top: 12px;
+      right: 14px;
+    }
+    #sidebar {
+      width: 44px !important;
+    }
+    #side-menu {
+      display: none !important;
+    }
+    #fw-countdown {
+      font-size: 28px;
+      padding: 16px 24px;
+    }
+    #fw-countdown select {
+      font-size: 18px !important;
+    }
+    #fw-countdown button {
+      font-size: 18px !important;
+      padding: 6px 20px !important;
+    }
+  }
+
+  @media (min-width: 641px) and (max-width: 1024px) {
+    .game-close {
+      width: 44px;
+      height: 44px;
+      font-size: 28px;
+    }
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    button,
+    .game-card {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+
+  /* ===== 完全全屏模式 - 隐藏浏览器UI ===== */
+  /* 针对安卓Chrome */
+  .fullscreen-mode {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* 让页面在iOS Safari中完全全屏 */
+  @supports (-webkit-touch-callout: none) {
+    .fullscreen-mode {
+      height: -webkit-fill-available;
+    }
+    .game-overlay {
+      height: -webkit-fill-available;
+    }
+    .game-box {
+      height: -webkit-fill-available;
+    }
+    #game3d-container {
+      height: -webkit-fill-available;
+    }
+  }
+
+  /* 防止滚动和缩放 */
+  .no-scroll {
+    overflow: hidden !important;
+    position: fixed !important;
+    touch-action: none !important;
+  }
+
+  /* Toast 通知 */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #E2231A;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    z-index: 10000;
+    font-size: 14px;
+    box-shadow: 0 4px 15px rgba(226,35,26,0.4);
+    animation: toastSlide 0.3s ease;
+    pointer-events: none;
+  }
+  @keyframes toastSlide {
+    from { top: -50px; opacity: 0; }
+    to { top: 20px; opacity: 1; }
+  }
+</style>
+</head>
+<body class="server-bg h-screen w-screen no-scroll">
+
+  <!-- ===== 登录页 ===== -->
+  <div id="page-login" class="fade-page page-container flex items-center justify-center px-4">
+    <div class="bg-rbx-card p-5 sm:p-8 md:p-10 rounded-md w-full max-w-sm border border-rbx-border">
+      <div class="text-center mb-6 sm:mb-8">
+        <div class="flex justify-center items-center gap-2 mb-3">
+          <div class="rbx-logo-box">R</div>
+          <span class="text-xl sm:text-2xl md:text-3xl font-bold tracking-wide">ROBLOX</span>
+        </div>
+        <p class="text-rbx-textGray text-sm sm:text-base mt-2">登录你的 Roblox 账户</p>
+      </div>
+
+      <div class="flex border-b border-rbx-border mb-5 sm:mb-6">
+        <button onclick="switchLoginTab('acc')" id="t-acc" class="flex-1 px-1 sm:px-2 py-2.5 border-b-2 border-rbx-red text-xs sm:text-sm md:text-base">账号密码</button>
+        <button onclick="switchLoginTab('mail')" id="t-mail" class="flex-1 px-1 sm:px-2 py-2.5 text-rbx-textGray text-xs sm:text-sm md:text-base">邮箱登录</button>
+        <button onclick="switchLoginTab('phone')" id="t-phone" class="flex-1 px-1 sm:px-2 py-2.5 text-rbx-textGray text-xs sm:text-sm md:text-base">手机号</button>
+      </div>
+
+      <div id="f-acc">
+        <div class="mb-3 sm:mb-4"><label class="block text-sm text-rbx-textGray mb-1.5">用户名</label><input id="login-username" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base" placeholder="输入用户名"></div>
+        <div class="mb-3 sm:mb-4"><label class="block text-sm text-rbx-textGray mb-1.5">密码</label><input id="login-password" type="password" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base" placeholder="输入密码"></div>
+      </div>
+      <div id="f-mail" class="hidden">
+        <div class="mb-3 sm:mb-4"><label class="block text-sm text-rbx-textGray mb-1.5">电子邮箱</label><input id="login-email" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base" placeholder="example@mail.com"></div>
+        <div class="mb-3 sm:mb-4"><label class="block text-sm text-rbx-textGray mb-1.5">密码</label><input id="login-email-password" type="password" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base"></div>
+      </div>
+      <div id="f-phone" class="hidden">
+        <div class="mb-3 sm:mb-4"><label class="block text-sm text-rbx-textGray mb-1.5">手机号码</label><input id="login-phone" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base" placeholder="输入手机号"></div>
+        <div class="flex gap-2 mb-3 sm:mb-4">
+          <input id="login-phone-code" class="rbx-input flex-1 py-2.5 px-3 rounded-sm text-sm sm:text-base" placeholder="验证码">
+          <button onclick="sendVerificationCode()" class="px-3 py-2.5 bg-rbx-hover rounded-sm whitespace-nowrap hover:bg-rbx-border text-sm sm:text-base">获取验证码</button>
+        </div>
+      </div>
+
+      <button onclick="startLoginLoad()" class="rbx-btn-red w-full py-3 font-bold rounded-sm text-sm sm:text-base">登录</button>
+
+      <div class="flex justify-between mt-4 sm:mt-5 text-xs sm:text-sm">
+        <button onclick="showPg('page-forgot')" class="text-rbx-red hover:underline">忘记密码？</button>
+        <button onclick="showPg('page-reg')" class="text-rbx-red hover:underline">注册账户</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 登录加载 ===== -->
+  <div id="page-login-load" class="fade-page page-container hidden flex flex-col items-center justify-center px-4">
+    <div class="rbx-logo-box w-16 h-16 sm:w-20 sm:h-20 text-3xl sm:text-4xl">R</div>
+    <p class="mt-5 sm:mt-6 text-lg sm:text-xl md:text-2xl text-center">登录成功，正在转接主界面</p>
+    <div class="load-bar w-56 sm:w-64 md:w-80 mt-4 sm:mt-5">
+      <div id="login-prog" class="load-prog" style="width:0%"></div>
+    </div>
+    <button onclick="skipLogin()" class="mt-4 sm:mt-5 px-4 sm:px-5 py-2 border border-rbx-border rounded-sm hover:bg-rbx-hover text-sm">跳过</button>
+  </div>
+
+  <!-- ===== 注册页 ===== -->
+  <div id="page-reg" class="fade-page page-container hidden flex items-center justify-center px-4">
+    <div class="bg-rbx-card p-5 sm:p-8 md:p-10 rounded-md w-full max-w-sm border border-rbx-border">
+      <div class="text-center mb-6 sm:mb-8">
+        <div class="flex justify-center items-center gap-2 mb-3">
+          <div class="rbx-logo-box">R</div>
+          <span class="text-xl sm:text-2xl md:text-3xl font-bold tracking-wide">ROBLOX</span>
+        </div>
+        <p class="text-rbx-textGray text-sm sm:text-base mt-2">创建新账户</p>
+      </div>
+      <div class="space-y-3 sm:space-y-4">
+        <div><label class="block text-sm text-rbx-textGray mb-1.5">用户名</label><input id="reg-username" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base"></div>
+        <div><label class="block text-sm text-rbx-textGray mb-1.5">邮箱</label><input id="reg-email" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base"></div>
+        <div><label class="block text-sm text-rbx-textGray mb-1.5">密码</label><input id="reg-password" type="password" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base"></div>
+        <div><label class="block text-sm text-rbx-textGray mb-1.5">确认密码</label><input id="reg-confirm-password" type="password" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base"></div>
+        <div><label class="block text-sm text-rbx-textGray mb-1.5">生日</label><input id="reg-birthday" type="date" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base"></div>
+      </div>
+      <button onclick="startRegisterLoad()" class="rbx-btn-red w-full mt-5 sm:mt-6 py-3 font-bold rounded-sm text-sm sm:text-base">注册</button>
+      <div class="mt-4 sm:mt-5 text-center"><button onclick="showPg('page-login')" class="text-rbx-red hover:underline text-sm">返回登录</button></div>
+    </div>
+  </div>
+
+  <!-- ===== 注册加载 ===== -->
+  <div id="page-reg-load" class="fade-page page-container hidden flex flex-col items-center justify-center px-4">
+    <div class="rbx-logo-box w-16 h-16 sm:w-20 sm:h-20 text-3xl sm:text-4xl">R</div>
+    <p class="mt-5 sm:mt-6 text-lg sm:text-xl md:text-2xl text-center">正在加载资源中</p>
+    <div class="load-bar w-56 sm:w-64 md:w-80 mt-4 sm:mt-5">
+      <div id="reg-prog" class="load-prog" style="width:0%"></div>
+    </div>
+    <div class="flex items-center gap-3 sm:gap-4 mt-4 sm:mt-5">
+      <span id="reg-count" class="text-base sm:text-xl">30s</span>
+      <button onclick="skipRegister()" class="px-4 sm:px-5 py-2 border border-rbx-border rounded-sm hover:bg-rbx-hover text-sm">跳过加载</button>
+    </div>
+  </div>
+
+  <!-- ===== 忘记密码 ===== -->
+  <div id="page-forgot" class="fade-page page-container hidden flex items-center justify-center px-4">
+    <div class="bg-rbx-card p-5 sm:p-8 md:p-10 rounded-md w-full max-w-sm border border-rbx-border">
+      <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-center">重置密码</h2>
+      <p class="text-rbx-textGray text-center text-sm sm:text-base mt-2 mb-5 sm:mb-6">输入邮箱或手机号找回账户</p>
+      <div><label class="block text-sm text-rbx-textGray mb-1.5">邮箱 / 手机号码</label><input id="forgot-input" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base"></div>
+      <button onclick="sendResetEmail()" class="rbx-btn-red w-full mt-5 sm:mt-6 py-3 font-bold rounded-sm text-sm sm:text-base">发送重置邮件</button>
+      <div class="mt-4 sm:mt-5 text-center"><button onclick="showPg('page-login')" class="text-rbx-red hover:underline text-sm">返回登录</button></div>
+    </div>
+  </div>
+
+  <!-- ===== 设置页面 ===== -->
+  <div id="page-settings" class="fade-page page-container hidden flex">
+    <div id="sidebar-set" class="bg-rbx-header h-full transition-all duration-300 w-36 sm:w-44 flex-shrink-0 border-r border-rbx-border overflow-auto">
+      <div class="p-2">
+        <button onclick="showPg('page-home')" class="flex items-center gap-2 px-2 py-2 hover:bg-rbx-hover rounded-sm mb-3 sm:mb-4 text-sm sm:text-base">
+          <i class="fa fa-arrow-left"></i>
+          <span>返回主页</span>
+        </button>
+        <div class="font-bold text-sm sm:text-base px-2 py-2 border-b border-rbx-border mb-2">设置</div>
+        <div onclick="showSettingSection('account')" class="px-2 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm sm:text-base">账户信息</div>
+        <div onclick="showSettingSection('profile')" class="px-2 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm sm:text-base">个人资料</div>
+        <div onclick="showSettingSection('notifications')" class="px-2 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm sm:text-base">通知</div>
+        <div onclick="showSettingSection('privacy')" class="px-2 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm sm:text-base">隐私与安全</div>
+        <div onclick="showSettingSection('audio')" class="px-2 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm sm:text-base">音频</div>
+        <div onclick="showSettingSection('help')" class="px-2 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm sm:text-base">帮助</div>
+        <div class="border-t border-rbx-border my-2"></div>
+        <div onclick="showPg('page-login')" class="px-2 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer text-rbx-red rounded-sm text-sm sm:text-base">退出登录</div>
+      </div>
+    </div>
+    <div class="flex-1 overflow-auto p-3 sm:p-4 md:p-6">
+      <h1 class="text-lg sm:text-xl md:text-2xl font-bold mb-4 sm:mb-6">账户设置</h1>
+      <div class="bg-rbx-card border border-rbx-border rounded-sm p-3 sm:p-4 md:p-6 max-w-2xl">
+        <div class="mb-4 sm:mb-6">
+          <h3 class="text-base sm:text-lg font-semibold mb-3">个人信息</h3>
+          <div class="space-y-3 sm:space-y-4">
+            <div><label class="block text-sm text-rbx-textGray mb-1">用户名</label><input id="settings-username" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base" value="Player001"></div>
+            <div><label class="block text-sm text-rbx-textGray mb-1">邮箱地址</label><input id="settings-email" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base" value="player@example.com"></div>
+            <div><label class="block text-sm text-rbx-textGray mb-1">手机号码</label><input id="settings-phone" class="rbx-input w-full py-2.5 px-3 rounded-sm text-sm sm:text-base" placeholder="未绑定手机号"></div>
+          </div>
+        </div>
+        <div class="mb-4 sm:mb-6">
+          <h3 class="text-base sm:text-lg font-semibold mb-3">通知设置</h3>
+          <div class="space-y-2 sm:space-y-3">
+            <div class="flex justify-between items-center py-2"><span class="text-sm sm:text-base">好友请求通知</span><input id="notify-friend" type="checkbox" checked class="w-4 h-4 sm:w-5 sm:h-5"></div>
+            <div class="flex justify-between items-center py-2"><span class="text-sm sm:text-base">消息推送</span><input id="notify-message" type="checkbox" checked class="w-4 h-4 sm:w-5 sm:h-5"></div>
+            <div class="flex justify-between items-center py-2"><span class="text-sm sm:text-base">邮件营销通知</span><input id="notify-email" type="checkbox" class="w-4 h-4 sm:w-5 sm:h-5"></div>
+          </div>
+        </div>
+        <div class="mb-4 sm:mb-6">
+          <h3 class="text-base sm:text-lg font-semibold mb-3">音频设置</h3>
+          <div class="space-y-2 sm:space-y-3">
+            <div class="flex justify-between items-center py-2"><span class="text-sm sm:text-base">游戏音效</span><input id="audio-sfx" type="checkbox" checked class="w-4 h-4 sm:w-5 sm:h-5"></div>
+            <div class="flex justify-between items-center py-2"><span class="text-sm sm:text-base">背景音乐</span><input id="audio-music" type="checkbox" checked class="w-4 h-4 sm:w-5 sm:h-5"></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3 mt-6 sm:mt-8">
+          <button onclick="saveSettings()" class="rbx-btn-red px-4 sm:px-5 py-2.5 rounded-sm font-bold text-sm sm:text-base">保存更改</button>
+          <button onclick="resetSettings()" class="px-4 sm:px-5 py-2.5 border border-rbx-border rounded-sm hover:bg-rbx-hover text-sm sm:text-base">重置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 主界面 ===== -->
+  <div id="page-home" class="fade-page page-container hidden flex">
+    <div id="sidebar" class="bg-rbx-header h-full transition-all duration-300 w-11 sm:w-11 md:w-11 lg:w-11 overflow-hidden flex-shrink-0 border-r border-rbx-border">
+      <div class="p-1 sm:p-2">
+        <button onclick="toggleSide()" class="w-8 h-8 sm:w-9 sm:h-9 mb-1 sm:mb-2 flex items-center justify-center">
+          <div class="rbx-logo-box w-8 h-8 sm:w-9 sm:h-9 text-base sm:text-lg">R</div>
+        </button>
+        <div id="side-menu" class="mt-3 sm:mt-4 hidden lg:block">
+          <div onclick="showPg('page-home')" class="px-2 sm:px-3 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm flex items-center gap-2 text-sm sm:text-base"><i class="fa fa-home w-4 sm:w-5"></i><span class="hidden sm:inline">首页</span></div>
+          <div onclick="showToast('发现游戏功能即将上线！')" class="px-2 sm:px-3 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm flex items-center gap-2 text-sm sm:text-base"><i class="fa fa-gamepad w-4 sm:w-5"></i><span class="hidden sm:inline">发现游戏</span></div>
+          <div onclick="showToast('Avatar形象编辑器即将上线！')" class="px-2 sm:px-3 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm flex items-center gap-2 text-sm sm:text-base"><i class="fa fa-user w-4 sm:w-5"></i><span class="hidden sm:inline">Avatar形象</span></div>
+          <div onclick="showToast('Robux商店即将上线！')" class="px-2 sm:px-3 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm flex items-center gap-2 text-sm sm:text-base"><i class="fa fa-diamond w-4 sm:w-5"></i><span class="hidden sm:inline">Robux商店</span></div>
+          <div onclick="showToast('好友系统即将上线！')" class="px-2 sm:px-3 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm flex items-center gap-2 text-sm sm:text-base"><i class="fa fa-users w-4 sm:w-5"></i><span class="hidden sm:inline">好友</span></div>
+          <div onclick="showToast('消息系统即将上线！')" class="px-2 sm:px-3 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm flex items-center gap-2 text-sm sm:text-base"><i class="fa fa-envelope w-4 sm:w-5"></i><span class="hidden sm:inline">消息</span></div>
+          <div onclick="showPg('page-settings')" class="px-2 sm:px-3 py-2 sm:py-2.5 hover:bg-rbx-hover cursor-pointer rounded-sm flex items-center gap-2 text-sm sm:text-base"><i class="fa fa-gear w-4 sm:w-5"></i><span class="hidden sm:inline">设置</span></div>
+        </div>
+        <div id="side-menu-mobile" class="mt-2 block lg:hidden hidden">
+          <div onclick="showPg('page-home')" class="px-2 py-2 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm"><i class="fa fa-home w-4"></i> 首页</div>
+          <div onclick="showToast('发现游戏功能即将上线！')" class="px-2 py-2 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm"><i class="fa fa-gamepad w-4"></i> 游戏</div>
+          <div onclick="showToast('Avatar形象编辑器即将上线！')" class="px-2 py-2 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm"><i class="fa fa-user w-4"></i> 形象</div>
+          <div onclick="showToast('Robux商店即将上线！')" class="px-2 py-2 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm"><i class="fa fa-diamond w-4"></i> 商店</div>
+          <div onclick="showPg('page-settings')" class="px-2 py-2 hover:bg-rbx-hover cursor-pointer rounded-sm text-sm"><i class="fa fa-gear w-4"></i> 设置</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-1 flex flex-col h-full min-w-0">
+      <header class="h-12 sm:h-14 bg-rbx-header border-b border-rbx-border flex items-center px-2 sm:px-3 gap-2 sm:gap-3 flex-shrink-0">
+        <div class="flex-1 max-w-xs sm:max-w-md">
+          <input id="search-input" placeholder="搜索游戏..." class="rbx-input w-full py-1.5 px-2 sm:px-3 rounded-sm text-xs sm:text-sm">
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3 md:gap-5 flex-shrink-0">
+          <span class="text-yellow-400 text-xs sm:text-sm hidden sm:flex items-center gap-1"><i class="fa fa-diamond"></i> <span class="hidden md:inline">1240</span> Robux</span>
+          <button onclick="showToast('暂无新通知')" class="hover:bg-rbx-hover p-1.5 rounded-sm"><i class="fa fa-bell text-base sm:text-lg"></i></button>
+          <button onclick="toggleFriendPopup()" class="hover:bg-rbx-hover p-1.5 rounded-sm"><i class="fa fa-users text-base sm:text-lg"></i></button>
+          <div class="relative">
+            <button onclick="toggleAvatarMenu()" class="flex items-center gap-1 sm:gap-2 hover:bg-rbx-hover px-1 sm:px-2 py-1 rounded-sm">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gray-600 overflow-hidden flex-shrink-0">
+                <img src="https://via.placeholder.com/32/222222/ffffff?text=AV" alt="avatar" class="w-full h-full object-cover">
+              </div>
+              <span class="hidden sm:inline text-sm">Player001</span>
+              <i class="fa fa-caret-down text-xs sm:text-sm"></i>
+            </button>
+            <div id="avatar-drop" class="absolute right-0 mt-2 w-40 sm:w-48 bg-rbx-card border border-rbx-border rounded-sm hidden z-50">
+              <div onclick="showToast('个人资料功能即将上线！')" class="px-3 py-2 hover:bg-rbx-hover cursor-pointer text-sm sm:text-base">个人资料</div>
+              <div onclick="showToast('形象编辑器即将上线！')" class="px-3 py-2 hover:bg-rbx-hover cursor-pointer text-sm sm:text-base">形象编辑器</div>
+              <div onclick="showPg('page-settings')" class="px-3 py-2 hover:bg-rbx-hover cursor-pointer text-sm sm:text-base">设置</div>
+              <div class="border-t border-rbx-border my-1"></div>
+              <div onclick="showPg('page-login')" class="px-3 py-2 hover:bg-rbx-hover cursor-pointer text-rbx-red text-sm sm:text-base">退出登录</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="friend-popup" class="absolute top-12 sm:top-14 right-2 sm:right-3 w-56 sm:w-64 bg-rbx-card border border-rbx-border rounded-sm hidden z-40 max-h-80 overflow-auto">
+        <div class="p-3 font-bold border-b border-rbx-border text-sm sm:text-base">好友列表</div>
+        <div onclick="showToast('与 User_01 聊天功能即将上线！')" class="px-3 py-2 hover:bg-rbx-hover cursor-pointer text-sm sm:text-base">User_01 <span class="text-green-400 text-xs">在线</span></div>
+        <div onclick="showToast('与 User_02 聊天功能即将上线！')" class="px-3 py-2 hover:bg-rbx-hover cursor-pointer text-sm sm:text-base">User_02 <span class="text-rbx-textGray text-xs">离线</span></div>
+        <div onclick="showToast('与 User_03 聊天功能即将上线！')" class="px-3 py-2 hover:bg-rbx-hover cursor-pointer text-sm sm:text-base">User_03 <span class="text-green-400 text-xs">在线</span></div>
+      </div>
+
+      <main class="flex-1 overflow-auto p-3 sm:p-4 md:p-6">
+        <h1 class="text-base sm:text-xl md:text-2xl font-bold mb-1 sm:mb-2">🎮 点击卡片试玩迷你游戏</h1>
+        <p class="text-rbx-textGray text-xs sm:text-sm mb-4 sm:mb-6">每个游戏都是独立互动体验，点击卡片或"试玩"按钮开始</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+          <!-- 游戏1: 洪水逃生3D -->
+          <div onclick="openFloodGame()" class="game-card bg-rbx-card border border-rbx-border rounded-sm overflow-hidden">
+            <div class="h-24 sm:h-28 md:h-36 bg-gradient-to-br from-blue-900 to-cyan-800 flex items-center justify-center text-3xl sm:text-4xl md:text-5xl relative">
+              <span>🌊</span>
+              <span class="absolute bottom-1 right-2 text-[10px] sm:text-xs bg-black/60 px-2 py-0.5 rounded">3D</span>
+            </div>
+            <div class="p-2 sm:p-3">
+              <div class="font-bold text-sm sm:text-base mb-0.5 sm:mb-1">洪水逃生 3D</div>
+              <div class="text-xs text-rbx-textGray mb-1 sm:mb-2">👥 2.4K Playing</div>
+              <div class="flex justify-between items-center">
+                <span class="text-xs"><i class="fa fa-thumbs-up"></i> 94%</span>
+                <button onclick="event.stopPropagation();openFloodGame()" class="rbx-btn-red px-2 sm:px-3 py-0.5 sm:py-1 text-xs sm:text-sm rounded-sm">▶ 试玩</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 游戏2: 点击建造 -->
+          <div onclick="openGame('builder')" class="game-card bg-rbx-card border border-rbx-border rounded-sm overflow-hidden">
+            <div class="h-24 sm:h-28 md:h-36 bg-gradient-to-br from-amber-800 to-gray-900 flex items-center justify-center text-3xl sm:text-4xl md:text-5xl">🏗️</div>
+            <div class="p-2 sm:p-3">
+              <div class="font-bold text-sm sm:text-base mb-0.5 sm:mb-1">模拟城市 Tycoon</div>
+              <div class="text-xs text-rbx-textGray mb-1 sm:mb-2">👥 12.3K Playing</div>
+              <div class="flex justify-between items-center">
+                <span class="text-xs"><i class="fa fa-thumbs-up"></i> 87%</span>
+                <button onclick="event.stopPropagation();openGame('builder')" class="rbx-btn-red px-2 sm:px-3 py-0.5 sm:py-1 text-xs sm:text-sm rounded-sm">▶ 试玩</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 游戏3: 猜数字 -->
+          <div onclick="openGame('guess')" class="game-card bg-rbx-card border border-rbx-border rounded-sm overflow-hidden">
+            <div class="h-24 sm:h-28 md:h-36 bg-gradient-to-br from-blue-800 to-gray-900 flex items-center justify-center text-3xl sm:text-4xl md:text-5xl">🏎️</div>
+            <div class="p-2 sm:p-3">
+              <div class="font-bold text-sm sm:text-base mb-0.5 sm:mb-1">竞速大作战 Race</div>
+              <div class="text-xs text-rbx-textGray mb-1 sm:mb-2">👥 7.1K Playing</div>
+              <div class="flex justify-between items-center">
+                <span class="text-xs"><i class="fa fa-thumbs-up"></i> 92%</span>
+                <button onclick="event.stopPropagation();openGame('guess')" class="rbx-btn-red px-2 sm:px-3 py-0.5 sm:py-1 text-xs sm:text-sm rounded-sm">▶ 试玩</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 游戏4: 反应测试 -->
+          <div onclick="openGame('reaction')" class="game-card bg-rbx-card border border-rbx-border rounded-sm overflow-hidden">
+            <div class="h-24 sm:h-28 md:h-36 bg-gradient-to-br from-green-800 to-gray-900 flex items-center justify-center text-3xl sm:text-4xl md:text-5xl">🗺️</div>
+            <div class="p-2 sm:p-3">
+              <div class="font-bold text-sm sm:text-base mb-0.5 sm:mb-1">冒险闯关 Adventure</div>
+              <div class="text-xs text-rbx-textGray mb-1 sm:mb-2">👥 4.8K Playing</div>
+              <div class="flex justify-between items-center">
+                <span class="text-xs"><i class="fa fa-thumbs-up"></i> 76%</span>
+                <button onclick="event.stopPropagation();openGame('reaction')" class="rbx-btn-red px-2 sm:px-3 py-0.5 sm:py-1 text-xs sm:text-sm rounded-sm">▶ 试玩</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===== 游戏弹窗（迷你游戏） ===== -->
+  <div id="game-overlay" class="game-overlay hidden" onclick="if(event.target===this) closeGame()">
+    <div class="game-box" onclick="event.stopPropagation()">
+      <button class="game-close" onclick="closeGame()">✕</button>
+      <h3 id="game-title" class="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4" style="color:#fff;padding:0 20px;">游戏</h3>
+      <div id="game-content" class="min-h-[150px] sm:min-h-[180px] flex flex-col items-center justify-center">
+        <!-- 动态渲染 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 3D洪水逃生游戏（全屏弹窗 - 完全无留白） ===== -->
+  <div id="flood-game-overlay" class="game-overlay hidden" onclick="if(event.target===this) closeFloodGame()">
+    <div class="game-box" onclick="event.stopPropagation()">
+      <button class="game-close" onclick="closeFloodGame()">✕</button>
+      <div id="game3d-container"></div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 基础控制 =====
+    let regCountTimer = null;
+    let sideOpen = false;
+    let avatarDropOpen = false;
+    let friendPopOpen = false;
+    let floodGameInitialized = false;
+    let floodGameRunning = false;
+    let floodGameInstance = null;
+
+    // ===== Toast 通知 =====
+    function showToast(message) {
+      // 移除已有的toast
+      const existingToast = document.querySelector('.toast');
+      if (existingToast) existingToast.remove();
+      
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    // ===== 全屏辅助 =====
+    function enterFullscreen(element) {
+      if (element.requestFullscreen) {
+        element.requestFullscreen().catch(() => {});
+      } else if (element.webkitRequestFullscreen) {
+        element.webkitRequestFullscreen();
+      } else if (element.msRequestFullscreen) {
+        element.msRequestFullscreen();
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      const isMobile = window.innerWidth <= 640;
+      if (isMobile) {
+        document.getElementById('sidebar').style.width = '44px';
+        document.getElementById('side-menu').classList.add('hidden');
+      }
+
+      function showPg(id) {
+        document.querySelectorAll(".fade-page").forEach((p) => p.classList.add("hidden"));
+        document.getElementById(id).classList.remove("hidden");
+        document.getElementById('avatar-drop').classList.add('hidden');
+        document.getElementById('friend-popup').classList.add('hidden');
+        avatarDropOpen = false;
+        friendPopOpen = false;
+      }
+      window.switchLoginTab = function(mode) {
+        ["acc", "mail", "phone"].forEach((k) => {
+          document.getElementById("f-" + k).classList.add("hidden");
+          let tabDom = document.getElementById("t-" + k);
+          tabDom.classList.remove("border-b-2", "border-rbx-red");
+          tabDom.classList.add("text-rbx-textGray");
+        });
+        document.getElementById("f-" + mode).classList.remove("hidden");
+        let actTab = document.getElementById("t-" + mode);
+        actTab.classList.add("border-b-2", "border-rbx-red");
+        actTab.classList.remove("text-rbx-textGray");
+      };
+      window.startLoginLoad = function() {
+        // 验证输入
+        const username = document.getElementById('login-username').value;
+        const password = document.getElementById('login-password').value;
+        
+        if (!username && !document.getElementById('login-email').value && !document.getElementById('login-phone').value) {
+          showToast('请输入用户名/邮箱/手机号');
+          return;
+        }
+        if (!password && !document.getElementById('login-email-password').value) {
+          showToast('请输入密码');
+          return;
+        }
+        
+        showPg("page-login-load");
+        let prog = document.getElementById("login-prog");
+        let p = 0;
+        let t = setInterval(() => {
+          p += 2.8;
+          prog.style.width = p + "%";
+          if (p >= 100) { clearInterval(t); showPg("page-home"); }
+        }, 85);
+      };
+      window.skipLogin = function() { showPg("page-home"); };
+      window.startRegisterLoad = function() {
+        // 验证输入
+        const username = document.getElementById('reg-username').value;
+        const email = document.getElementById('reg-email').value;
+        const password = document.getElementById('reg-password').value;
+        const confirmPassword = document.getElementById('reg-confirm-password').value;
+        
+        if (!username) {
+          showToast('请输入用户名');
+          return;
+        }
+        if (!email) {
+          showToast('请输入邮箱');
+          return;
+        }
+        if (!password) {
+          showToast('请输入密码');
+          return;
+        }
+        if (password !== confirmPassword) {
+          showToast('两次输入的密码不一致');
+          return;
+        }
+        
+        showPg("page-reg-load");
+        let prog = document.getElementById("reg-prog");
+        let countDom = document.getElementById("reg-count");
+        let sec = 30;
+        regCountTimer = setInterval(() => {
+          sec -= 1;
+          countDom.innerText = sec + "s";
+          prog.style.width = ((30 - sec) / 30) * 100 + "%";
+          if (sec <= 0) { clearInterval(regCountTimer); showPg("page-home"); }
+        }, 1000);
+      };
+      window.skipRegister = function() { clearInterval(regCountTimer); showPg("page-home"); };
+      
+      // 发送验证码
+      window.sendVerificationCode = function() {
+        const phone = document.getElementById('login-phone').value;
+        if (!phone) {
+          showToast('请输入手机号');
+          return;
+        }
+        showToast('验证码已发送！');
+      };
+      
+      // 发送重置邮件
+      window.sendResetEmail = function() {
+        const input = document.getElementById('forgot-input').value;
+        if (!input) {
+          showToast('请输入邮箱或手机号');
+          return;
+        }
+        showToast('重置邮件已发送！');
+      };
+
+      window.toggleSide = function() {
+        const bar = document.getElementById("sidebar");
+        const menu = document.getElementById("side-menu");
+        const menuMobile = document.getElementById("side-menu-mobile");
+        const isMobile = window.innerWidth <= 640;
+
+        if (isMobile) {
+          menuMobile.classList.toggle("hidden");
+          if (!menuMobile.classList.contains("hidden")) {
+            bar.style.width = "160px";
+          } else {
+            bar.style.width = "44px";
+          }
+        } else {
+          sideOpen = !sideOpen;
+          if (sideOpen) {
+            bar.style.width = "180px";
+            menu.classList.remove("hidden");
+          } else {
+            bar.style.width = "44px";
+            menu.classList.add("hidden");
+          }
+        }
+      };
+
+      window.toggleAvatarMenu = function() {
+        avatarDropOpen = !avatarDropOpen;
+        document.getElementById("avatar-drop").classList.toggle("hidden", !avatarDropOpen);
+        document.getElementById("friend-popup").classList.add("hidden");
+        friendPopOpen = false;
+      };
+
+      window.toggleFriendPopup = function() {
+        friendPopOpen = !friendPopOpen;
+        document.getElementById("friend-popup").classList.toggle("hidden", !friendPopOpen);
+        document.getElementById("avatar-drop").classList.add("hidden");
+        avatarDropOpen = false;
+      };
+
+      // 设置页面功能
+      window.showSettingSection = function(section) {
+        showToast(section + ' 设置功能即将上线！');
+      };
+      
+      window.saveSettings = function() {
+        showToast('设置已保存！');
+      };
+      
+      window.resetSettings = function() {
+        document.getElementById('settings-username').value = 'Player001';
+        document.getElementById('settings-email').value = 'player@example.com';
+        document.getElementById('settings-phone').value = '';
+        document.getElementById('notify-friend').checked = true;
+        document.getElementById('notify-message').checked = true;
+        document.getElementById('notify-email').checked = false;
+        document.getElementById('audio-sfx').checked = true;
+        document.getElementById('audio-music').checked = true;
+        showToast('设置已重置！');
+      };
+
+      document.body.addEventListener("click", function(e) {
+        if (!e.target.closest(".relative")) {
+          document.getElementById("avatar-drop").classList.add("hidden");
+          avatarDropOpen = false;
+        }
+        if (!e.target.closest('button:has(.fa-users)') && !e.target.closest("#friend-popup")) {
+          document.getElementById("friend-popup").classList.add("hidden");
+          friendPopOpen = false;
+        }
+      });
+
+      let resizeTimer;
+      window.addEventListener('resize', function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const isMobile = window.innerWidth <= 640;
+          const bar = document.getElementById("sidebar");
+          const menu = document.getElementById("side-menu");
+          const menuMobile = document.getElementById("side-menu-mobile");
+          if (isMobile) {
+            if (!sideOpen) {
+              bar.style.width = "44px";
+              menu.classList.add("hidden");
+            }
+          } else {
+            menuMobile.classList.add("hidden");
+            if (!sideOpen) {
+              bar.style.width = "44px";
+              menu.classList.add("hidden");
+            } else {
+              bar.style.width = "180px";
+              menu.classList.remove("hidden");
+            }
+          }
+        }, 200);
+      });
+
+      window.showPg = showPg;
+    });
+
+    // ===== 迷你游戏系统 =====
+    function openGame(type) {
+      const overlay = document.getElementById('game-overlay');
+      const title = document.getElementById('game-title');
+      const content = document.getElementById('game-content');
+      overlay.classList.remove('hidden');
+
+      const games = {
+        builder: {
+          name: '🏗️ 城市建设者',
+          render: () => {
+            let count = 0;
+            content.innerHTML = `
+              <div class="text-center w-full">
+                <div class="text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-3">🏗️</div>
+                <div class="text-2xl sm:text-3xl md:text-4xl font-bold mb-1" id="b-count">0</div>
+                <p class="text-rbx-textGray text-sm sm:text-base mb-3 sm:mb-4">点击建造摩天大楼</p>
+                <button id="b-btn" class="rbx-btn-red px-6 sm:px-8 py-2.5 sm:py-3 rounded-sm font-bold text-base sm:text-lg">建造 🏢</button>
+                <p id="b-msg" class="mt-2 sm:mt-3 text-xs sm:text-sm text-rbx-textGray">继续建设你的城市!</p>
+              </div>
+            `;
+            const btn = document.getElementById('b-btn');
+            const display = document.getElementById('b-count');
+            const msg = document.getElementById('b-msg');
+            btn.addEventListener('click', () => {
+              count++;
+              display.textContent = count;
+              if (count >= 50) { msg.textContent = '🏙️ 超级大都市! 太厉害了!'; btn.textContent = '🏆 城市之王'; } else if (count >= 30) { msg.textContent = '🌆 城市正在崛起!'; btn.textContent = '🏢 继续建造'; } else if (count >= 15) { msg.textContent = '🏘️ 社区逐渐成形'; btn.textContent = '🏠 再建一栋'; } else { msg.textContent = '🚧 基础建设中...'; }
+            });
+          }
+        },
+        guess: {
+          name: '🏎️ 竞速猜数字',
+          render: () => {
+            const target = Math.floor(Math.random() * 10) + 1;
+            let attempts = 0;
+            content.innerHTML = `
+              <div class="text-center w-full">
+                <div class="text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-3">🏎️</div>
+                <p class="text-rbx-textGray text-sm sm:text-base mb-2 sm:mb-3">猜一个 1-10 的数字</p>
+                <div class="flex gap-2 justify-center mb-3">
+                  <input id="g-input" type="number" min="1" max="10" class="rbx-input w-20 sm:w-24 py-2 px-3 rounded-sm text-center text-sm sm:text-base">
+                  <button id="g-btn" class="rbx-btn-red px-4 sm:px-6 py-2 rounded-sm font-bold text-sm sm:text-base">竞速!</button>
+                </div>
+                <div id="g-msg" class="text-xs sm:text-sm text-rbx-textGray">尝试次数: 0</div>
+              </div>
+            `;
+            const input = document.getElementById('g-input');
+            const btn = document.getElementById('g-btn');
+            const msg = document.getElementById('g-msg');
+            btn.addEventListener('click', () => {
+              const val = parseInt(input.value);
+              if (isNaN(val) || val < 1 || val > 10) { msg.textContent = '⚠️ 请输入 1-10 的数字'; return; }
+              attempts++;
+              if (val === target) {
+                msg.innerHTML = `🎉 正确! 用了 ${attempts} 次! 🏆 太棒了!`;
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+              } else if (val < target) {
+                msg.textContent = `📈 太小了! (尝试 ${attempts})`;
+              } else {
+                msg.textContent = `📉 太大了! (尝试 ${attempts})`;
+              }
+              input.value = '';
+              input.focus();
+            });
+          }
+        },
+        reaction: {
+          name: '🗺️ 冒险反应测试',
+          render: () => {
+            let timeoutId = null;
+            let startTime = 0;
+            let ready = false;
+            content.innerHTML = `
+              <div class="text-center w-full">
+                <div class="text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-3">🗺️</div>
+                <div id="r-box" class="w-full h-24 sm:h-28 md:h-32 bg-rbx-hover rounded-sm flex items-center justify-center cursor-pointer transition-all duration-200 select-none">
+                  <span id="r-text" class="text-xl sm:text-2xl">点击开始</span>
+                </div>
+                <div id="r-result" class="mt-2 sm:mt-3 text-xs sm:text-sm text-rbx-textGray">等待挑战...</div>
+              </div>
+            `;
+            const box = document.getElementById('r-box');
+            const text = document.getElementById('r-text');
+            const result = document.getElementById('r-result');
+
+            box.addEventListener('click', () => {
+              if (!ready) {
+                ready = true;
+                text.textContent = '⏳ 等待变绿...';
+                result.textContent = '等待随机延迟...';
+                box.style.backgroundColor = '#2a2a2a';
+                const delay = Math.random() * 3000 + 1000;
+                timeoutId = setTimeout(() => {
+                  startTime = performance.now();
+                  text.textContent = '🟢 点击! 点击!';
+                  box.style.backgroundColor = '#1a6b1a';
+                  result.textContent = '⚡ 快点击!';
+                }, delay);
+              } else {
+                if (text.textContent === '🟢 点击! 点击!') {
+                  const elapsed = performance.now() - startTime;
+                  result.innerHTML = `⚡ 反应时间: <strong class="text-green-400">${Math.round(elapsed)}ms</strong> 🎯`;
+                  text.textContent = '✅ 完成! 再点击重新开始';
+                  box.style.backgroundColor = '#2a2a2a';
+                  ready = false;
+                  clearTimeout(timeoutId);
+                } else {
+                  clearTimeout(timeoutId);
+                  result.textContent = '❌ 别急! 等变绿再点!';
+                  text.textContent = '🔄 重新开始';
+                  box.style.backgroundColor = '#2a2a2a';
+                  ready = false;
+                }
+              }
+            });
+          }
+        }
+      };
+
+      const game = games[type];
+      if (game) {
+        title.textContent = game.name;
+        game.render();
+      }
+    }
+
+    function closeGame() {
+      document.getElementById('game-overlay').classList.add('hidden');
+    }
+
+    // ===== 洪水逃生3D游戏 - 完全全屏无留白 =====
+    function openFloodGame() {
+      const overlay = document.getElementById('flood-game-overlay');
+      overlay.classList.remove('hidden');
+
+      // 尝试全屏
+      setTimeout(() => {
+        enterFullscreen(document.documentElement);
+      }, 300);
+
+      if (floodGameInitialized && floodGameInstance) {
+        if (floodGameInstance && floodGameInstance.resume) {
+          floodGameInstance.resume();
+        }
+        return;
+      }
+
+      const container = document.getElementById('game3d-container');
+      container.innerHTML = '';
+
+      import('https://unpkg.com/three@0.160.0/build/three.module.js')
+        .then(THREE => {
+          initFloodGame(THREE, container);
+        })
+        .catch(err => {
+          console.error('加载Three.js失败:', err);
+          container.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;flex-direction:column;gap:16px;">
+              <div style="font-size:48px;">⚠️</div>
+              <div style="font-size:20px;">加载3D引擎失败</div>
+              <div style="font-size:14px;color:#888;">请检查网络连接后重试</div>
+              <button onclick="closeFloodGame()" class="rbx-btn-red px-6 py-2 rounded-sm">关闭</button>
+            </div>
+          `;
+        });
+    }
+
+    function initFloodGame(THREE, container) {
+      // ===== 3D游戏核心代码 =====
+      let scene, camera, renderer, player;
+      let waterMesh, waterY = -5;
+      let waterRiseSpeed = 0.008;
+      let underWaterTime = 0,
+        maxUnderTime = 8;
+      let gameOver = false,
+        waterStarted = false;
+      let playerPos = new THREE.Vector3(0, 2, 0);
+      let velocityY = 0;
+      let speedBase = 6,
+        jumpPower = 14,
+        gravity = -18;
+      let flyMode = false;
+      let isGrounded = false;
+      let moveX = 0,
+        moveZ = 0,
+        jumpPress = false;
+      let yaw = 0,
+        pitch = 0.08,
+        camDistance = 22;
+      let dragActive = false,
+        dragStartX = 0,
+        dragStartY = 0;
+      const lookSensitivity = 0.007;
+      const buildings = [],
+        cars = [];
+      const playerHalfWidth = 0.6,
+        playerHeight = 2.2;
+      let animFrameId = null;
+      let isActive = true;
+
+      function loadDevSettings() {
+        var s = localStorage.getItem('dev_speed');
+        var j = localStorage.getItem('dev_jump');
+        var f = localStorage.getItem('dev_fly');
+        if (s !== null) speedBase = parseFloat(s);
+        if (j !== null) jumpPower = parseFloat(j);
+        if (f !== null) flyMode = f === 'true';
+      }
+      loadDevSettings();
+
+      // 获取容器实际尺寸
+      const rect = container.getBoundingClientRect();
+      const width = rect.width || window.innerWidth;
+      const height = rect.height || window.innerHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87ceeb);
+
+      camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 3000);
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: "high-performance"
+      });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = false;
+      container.appendChild(renderer.domElement);
+
+      // 灯光
+      var dl = new THREE.DirectionalLight(0xffffff, 1.0);
+      dl.position.set(80, 150, 80);
+      scene.add(dl);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+
+      // 玩家
+      var pg = new THREE.BoxGeometry(1.2, 2.2, 1.2);
+      var pm = new THREE.MeshLambertMaterial({ color: 0xff4444 });
+      player = new THREE.Mesh(pg, pm);
+      player.position.copy(playerPos);
+      player.castShadow = true;
+      scene.add(player);
+
+      // 地面
+      var gg = new THREE.PlaneGeometry(2000, 2000);
+      var gm = new THREE.MeshLambertMaterial({ color: 0x557733 });
+      var g = new THREE.Mesh(gg, gm);
+      g.rotation.x = -Math.PI / 2;
+      g.receiveShadow = true;
+      g.userData.isGround = true;
+      scene.add(g);
+
+      // 水面
+      var wg = new THREE.PlaneGeometry(2000, 2000);
+      var wm = new THREE.MeshLambertMaterial({ color: 0x2070cc, transparent: true, opacity: 0.7 });
+      waterMesh = new THREE.Mesh(wg, wm);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.y = waterY;
+      scene.add(waterMesh);
+
+      // 建筑生成
+      function buildProgressiveCity() {
+        var totalBuildings = 0;
+        var stepHeights = [4, 6, 8, 11, 14, 17, 21, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80];
+        for (var i = 0; i < stepHeights.length; i++) {
+          var h = stepHeights[i];
+          var w = 8 + Math.random() * 8;
+          var d = 8 + Math.random() * 8;
+          var group = new THREE.Group();
+          var mg = new THREE.BoxGeometry(w, h, d);
+          var mm = new THREE.MeshLambertMaterial({ color: 0x8a9aad });
+          var bm = new THREE.Mesh(mg, mm);
+          bm.position.y = h / 2;
+          bm.castShadow = true;
+          bm.userData.isBuildingBody = true;
+          group.add(bm);
+          var xPos = (i % 6) * 22 - 55 + (Math.random() - 0.5) * 6;
+          var zPos = -160 + Math.floor(i / 6) * 30 + (Math.random() - 0.5) * 6;
+          group.position.set(xPos, 0, zPos);
+          scene.add(group);
+          buildings.push({ group: group, bodyMesh: bm });
+          totalBuildings++;
+        }
+        for (var k = 0; k < 260; k++) {
+          var h2 = 2 + Math.random() * 70;
+          var w2 = 4 + Math.random() * 14;
+          var d2 = 4 + Math.random() * 14;
+          var g2 = new THREE.Group();
+          var mg2 = new THREE.BoxGeometry(w2, h2, d2);
+          var mm2 = new THREE.MeshLambertMaterial({ color: 0x7a8a9d });
+          var bm2 = new THREE.Mesh(mg2, mm2);
+          bm2.position.y = h2 / 2;
+          bm2.castShadow = true;
+          bm2.userData.isBuildingBody = true;
+          g2.add(bm2);
+          var xPos2 = (Math.random() - 0.5) * 1000;
+          var zPos2 = (Math.random() - 0.5) * 1000;
+          if (Math.abs(xPos2) < 30 && Math.abs(zPos2) < 30) { k--; continue; }
+          g2.position.set(xPos2, 0, zPos2);
+          scene.add(g2);
+          buildings.push({ group: g2, bodyMesh: bm2 });
+          totalBuildings++;
+        }
+        for (var m = 0; m < 20; m++) {
+          var h3 = 50 + Math.random() * 70;
+          var w3 = 10 + Math.random() * 8;
+          var d3 = 10 + Math.random() * 8;
+          var g3 = new THREE.Group();
+          var mg3 = new THREE.BoxGeometry(w3, h3, d3);
+          var mm3 = new THREE.MeshLambertMaterial({ color: 0x6a7a8d });
+          var bm3 = new THREE.Mesh(mg3, mm3);
+          bm3.position.y = h3 / 2;
+          bm3.castShadow = true;
+          bm3.userData.isBuildingBody = true;
+          g3.add(bm3);
+          var xPos3 = (Math.random() - 0.5) * 600;
+          var zPos3 = (Math.random() - 0.5) * 600;
+          if (Math.abs(xPos3) < 40 && Math.abs(zPos3) < 40) { m--; continue; }
+          g3.position.set(xPos3, 0, zPos3);
+          scene.add(g3);
+          buildings.push({ group: g3, bodyMesh: bm3 });
+          totalBuildings++;
+        }
+        console.log('🏙️ 高楼丛林地图建筑数量:', totalBuildings);
+      }
+      buildProgressiveCity();
+
+      // 车辆生成
+      for (var i = 0; i < 30; i++) {
+        var cg = new THREE.Group();
+        var bg = new THREE.BoxGeometry(3, 1.2, 5);
+        var bm = new THREE.MeshLambertMaterial({ color: Math.random() > 0.5 ? 0xdd2222 : 0x2266dd });
+        var b = new THREE.Mesh(bg, bm);
+        b.castShadow = true;
+        cg.add(b);
+        cg.position.set((Math.random() - 0.5) * 500, 0.6, (Math.random() - 0.5) * 500);
+        scene.add(cg);
+        cars.push({ mesh: cg, speed: 2.2 + Math.random() * 2.2, dir: Math.random() > 0.5 ? 1 : -1, axisX: Math.random() > 0.5 });
+      }
+
+      // ===== 碰撞检测 =====
+      function getPlayerBox(px, py, pz) {
+        var box = new THREE.Box3();
+        box.min.set(px - playerHalfWidth, py, pz - playerHalfWidth);
+        box.max.set(px + playerHalfWidth, py + playerHeight, pz + playerHalfWidth);
+        return box;
+      }
+
+      function getNearbyBuildings(px, pz) {
+        var nearby = [];
+        for (var i = 0; i < buildings.length; i++) {
+          var b = buildings[i];
+          if (Math.abs(b.group.position.x - px) < 25 && Math.abs(b.group.position.z - pz) < 25) {
+            nearby.push(b);
+          }
+        }
+        return nearby;
+      }
+
+      function checkBuildingCollisionPredict(nx, cy, nz) {
+        var pb = getPlayerBox(nx, cy, nz);
+        var nearby = getNearbyBuildings(nx, nz);
+        for (var i = 0; i < nearby.length; i++) {
+          var bb = new THREE.Box3().setFromObject(nearby[i].bodyMesh);
+          if (pb.intersectsBox(bb)) return true;
+        }
+        return false;
+      }
+
+      function checkRoofAndFixPenetrate(px, pz) {
+        var highest = -100;
+        var pb = getPlayerBox(px, player.position.y, pz);
+        var nearby = getNearbyBuildings(px, pz);
+        for (var i = 0; i < nearby.length; i++) {
+          var bb = new THREE.Box3().setFromObject(nearby[i].bodyMesh);
+          if (pb.intersectsBox(bb)) return { roofY: bb.max.y, penetrated: true };
+          if (px >= bb.min.x && px <= bb.max.x && pz >= bb.min.z && pz <= bb.max.z) {
+            if (bb.max.y > highest) highest = bb.max.y;
+          }
+        }
+        return { roofY: highest, penetrated: false };
+      }
+
+      function checkCarHitPlayer() {
+        var pb = new THREE.Box3().setFromObject(player);
+        for (var i = 0; i < cars.length; i++) {
+          var cb = new THREE.Box3().setFromObject(cars[i].mesh);
+          if (pb.intersectsBox(cb)) return true;
+        }
+        return false;
+      }
+
+      // ===== UI 创建 =====
+      const uiDiv = document.createElement('div');
+      uiDiv.id = 'fw-ui';
+      uiDiv.innerHTML = `<div>水位：<span id="fw-waterLevel">0</span></div><div>水下计时：<span id="fw-underTimer">0</span></div>`;
+      container.appendChild(uiDiv);
+
+      const gameOverDiv = document.createElement('div');
+      gameOverDiv.id = 'fw-gameOver';
+      gameOverDiv.innerHTML = `游戏失败！<br /><button id="fw-restartBtn" style="margin-top:20px;padding:10px 20px;background:#E2231A;border:none;border-radius:6px;color:#fff;font-size:20px;cursor:pointer;">重新开始</button>`;
+      container.appendChild(gameOverDiv);
+
+      const countdownDiv = document.createElement('div');
+      countdownDiv.id = 'fw-countdown';
+      countdownDiv.innerHTML = `
+        <div>🌊 洪水来袭</div>
+        <div style="font-size:18px;margin-top:8px;color:#aaa;">选择洪水上涨速度</div>
+        <select id="fw-speedSelect" style="font-size:24px;padding:8px 16px;border-radius:8px;background:#222;color:#fff;border:1px solid #555;margin-top:10px;">
+          <option value="0.003">🐢 缓慢</option>
+          <option value="0.008" selected>🚶 正常</option>
+          <option value="0.018">🏃 快速</option>
+          <option value="0.035">💀 地狱</option>
+        </select>
+        <br><button id="fw-startBtn" style="font-size:24px;padding:8px 30px;border-radius:8px;background:#4a7aff;color:#fff;border:none;margin-top:10px;cursor:pointer;">开始逃生</button>
+      `;
+      container.appendChild(countdownDiv);
+
+      // 摇杆
+      const joyBase = document.createElement('div');
+      joyBase.id = 'fw-joystickBase';
+      joyBase.style.cssText =
+        'position:absolute;bottom:40px;left:40px;width:120px;height:120px;background:rgba(255,255,255,0.25);border-radius:50%;z-index:10;touch-action:none;';
+      const joyKnob = document.createElement('div');
+      joyKnob.id = 'fw-joystickKnob';
+      joyKnob.style.cssText =
+        'width:50px;height:50px;background:rgba(255,255,255,0.5);border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;';
+      joyBase.appendChild(joyKnob);
+      container.appendChild(joyBase);
+
+      // 视角控制区
+      const lookPad = document.createElement('div');
+      lookPad.style.cssText =
+        'position:absolute;bottom:40px;right:40px;width:140px;height:140px;background:rgba(255,255,255,0.12);border-radius:12px;z-index:10;';
+      container.appendChild(lookPad);
+
+      // 跳跃按钮
+      const jumpBtn = document.createElement('div');
+      jumpBtn.id = 'fw-jumpBtn';
+      jumpBtn.style.cssText =
+        'position:absolute;bottom:170px;right:40px;width:70px;height:70px;background:rgba(60,180,255,0.5);border-radius:50%;color:white;display:flex;align-items:center;justify-content:center;font-size:18px;z-index:10;cursor:pointer;user-select:none;';
+      jumpBtn.textContent = '跳';
+      container.appendChild(jumpBtn);
+
+      // ===== 事件绑定 =====
+      const joyRadius = 60;
+      joyBase.addEventListener("touchstart", joyTouch);
+      joyBase.addEventListener("touchmove", joyTouch);
+      joyBase.addEventListener("touchend", function() { moveX = 0;
+        moveZ = 0;
+        joyKnob.style.transform = "translate(-50%,-50%)"; });
+
+      function joyTouch(e) {
+        e.preventDefault();
+        var rect = joyBase.getBoundingClientRect();
+        var cx = rect.left + rect.width / 2;
+        var cy = rect.top + rect.height / 2;
+        var tx = e.touches[0].clientX - cx;
+        var ty = e.touches[0].clientY - cy;
+        var dist = Math.hypot(tx, ty);
+        var clampDist = Math.min(dist, joyRadius);
+        var angle = Math.atan2(ty, tx);
+        var knobX = Math.cos(angle) * clampDist;
+        var knobY = Math.sin(angle) * clampDist;
+        joyKnob.style.transform = "translate(" + knobX + "px," + knobY + "px)";
+        moveX = knobX / joyRadius;
+        moveZ = (knobY / joyRadius) * -1;
+      }
+
+      const canvas = renderer.domElement;
+      canvas.addEventListener("touchstart", function(e) {
+        if (e.targetTouches.length === 1) { dragActive = true;
+          dragStartX = e.targetTouches[0].clientX;
+          dragStartY = e.targetTouches[0].clientY; }
+      }, { passive: false });
+      canvas.addEventListener("touchmove", function(e) {
+        e.preventDefault();
+        if (!dragActive) return;
+        var dx = e.targetTouches[0].clientX - dragStartX;
+        var dy = e.targetTouches[0].clientY - dragStartY;
+        yaw += dx * lookSensitivity;
+        pitch -= dy * lookSensitivity;
+        pitch = Math.max(-0.8, Math.min(1.1, pitch));
+        dragStartX = e.targetTouches[0].clientX;
+        dragStartY = e.targetTouches[0].clientY;
+      }, { passive: false });
+      canvas.addEventListener("touchend", function() { dragActive = false; });
+      canvas.addEventListener("touchcancel", function() { dragActive = false; });
+      canvas.addEventListener("mousedown", function(e) { dragActive = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY; });
+      window.addEventListener("mousemove", function(e) {
+        if (!dragActive) return;
+        var dx = e.clientX - dragStartX;
+        var dy = e.clientY - dragStartY;
+        yaw += dx * lookSensitivity;
+        pitch -= dy * lookSensitivity;
+        pitch = Math.max(-0.8, Math.min(1.1, pitch));
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+      });
+      window.addEventListener("mouseup", function() { dragActive = false; });
+      jumpBtn.addEventListener("touchstart", function() { jumpPress = true; });
+      jumpBtn.addEventListener("mousedown", function() { jumpPress = true; });
+
+      window.addEventListener("keydown", function(e) {
+        if (e.key == "w") moveZ = -1;
+        if (e.key == "s") moveZ = 1;
+        if (e.key == "a") moveX = -1;
+        if (e.key == "d") moveX = 1;
+        if (e.key == " ") jumpPress = true;
+      });
+      window.addEventListener("keyup", function(e) {
+        if (e.key == "w" || e.key == "s") moveZ = 0;
+        if (e.key == "a" || e.key == "d") moveX = 0;
+      });
+
+      document.getElementById('fw-startBtn').addEventListener('click', function() {
+        waterRiseSpeed = parseFloat(document.getElementById('fw-speedSelect').value);
+        countdownDiv.style.display = 'none';
+        waterStarted = true;
+      });
+
+      document.getElementById('fw-restartBtn').addEventListener('click', function() {
+        resetFloodGame();
+      });
+
+      function resetFloodGame() {
+        gameOver = false;
+        waterStarted = false;
+        waterY = -5;
+        waterMesh.position.y = waterY;
+        underWaterTime = 0;
+        velocityY = 0;
+        isGrounded = false;
+        playerPos.set(0, 2, 0);
+        player.position.copy(playerPos);
+        countdownDiv.style.display = 'block';
+        gameOverDiv.style.display = 'none';
+        cars.forEach(function(c, idx) {
+          c.mesh.position.set((Math.random() - 0.5) * 500, 0.6, (Math.random() - 0.5) * 500);
+        });
+      }
+
+      // ===== Resize =====
+      function onResize() {
+        const rect = container.getBoundingClientRect();
+        const w = rect.width || window.innerWidth;
+        const h = rect.height || window.innerHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      }
+      window.addEventListener('resize', onResize);
+      // 使用 ResizeObserver 更可靠
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => onResize());
+        ro.observe(container);
+      }
+
+      // ===== 动画循环 =====
+      function animate() {
+        if (!isActive) return;
+        animFrameId = requestAnimationFrame(animate);
+
+        if (gameOver) {
+          renderer.render(scene, camera);
+          return;
+        }
+        if (!waterStarted) {
+          renderer.render(scene, camera);
+          return;
+        }
+
+        waterY += waterRiseSpeed;
+        waterMesh.position.y = waterY;
+
+        for (var i = 0; i < cars.length; i++) {
+          var c = cars[i];
+          if (c.axisX) { c.mesh.position.x += c.speed * c.dir / 60; if (Math.abs(c.mesh.position.x) > 600) c.dir *= -1; } else { c
+              .mesh.position.z += c.speed * c.dir / 60; if (Math.abs(c.mesh.position.z) > 600) c.dir *= -1; }
+        }
+
+        if (checkCarHitPlayer()) { gameOver = true;
+          gameOverDiv.style.display = 'block'; }
+
+        var underwater = false;
+        var speedMult = 1;
+        if (player.position.y < waterY + 1.3) {
+          if (player.position.y < waterY + 0.4) underwater = true;
+          speedMult = 0.5;
+        }
+        if (underwater) { underWaterTime += 1 / 60; } else { underWaterTime = Math.max(0, underWaterTime - 1 / 60); }
+        if (underWaterTime >= maxUnderTime) { gameOver = true;
+          gameOverDiv.style.display = 'block'; }
+
+        var forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        var right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+        var speed = speedBase * speedMult;
+        var deltaX = (forward.x * moveZ + right.x * moveX) * speed / 60;
+        var deltaZ = (forward.z * moveZ + right.z * moveX) * speed / 60;
+
+        if (flyMode) {
+          var nx = player.position.x + deltaX;
+          if (!checkBuildingCollisionPredict(nx, player.position.y, player.position.z)) player.position.x = nx;
+          var nz = player.position.z + deltaZ;
+          if (!checkBuildingCollisionPredict(player.position.x, player.position.y, nz)) player.position.z = nz;
+          if (jumpPress) { player.position.y += speed / 60; }
+          jumpPress = false;
+        } else {
+          var nx = player.position.x + deltaX;
+          if (!checkBuildingCollisionPredict(nx, player.position.y, player.position.z)) player.position.x = nx;
+          var nz = player.position.z + deltaZ;
+          if (!checkBuildingCollisionPredict(player.position.x, player.position.y, nz)) player.position.z = nz;
+          velocityY += gravity / 60;
+          if (jumpPress && isGrounded) { velocityY = jumpPower;
+            isGrounded = false; }
+          jumpPress = false;
+          player.position.y += velocityY / 60;
+          var roofInfo = checkRoofAndFixPenetrate(player.position.x, player.position.z);
+          if (roofInfo.penetrated) { player.position.y = roofInfo.roofY;
+            velocityY = 0;
+            isGrounded = true; }
+          if (player.position.y <= 2) { player.position.y = 2;
+            velocityY = 0;
+            isGrounded = true; } else if (roofInfo.roofY > 0 && player.position.y <= roofInfo.roofY + 0.15 && velocityY <=
+            0) {
+            player.position.y = roofInfo.roofY;
+            velocityY = 0;
+            isGrounded = true;
+          } else {
+            if (!(player.position.y <= 2) && !(roofInfo.roofY > 0 && player.position.y <= roofInfo.roofY + 0.15 &&
+                velocityY <= 0)) {
+              isGrounded = false;
+            }
+          }
+        }
+
+        var camX = player.position.x + camDistance * Math.sin(yaw);
+        var camY = player.position.y + 4 + pitch * 6;
+        var camZ = player.position.z + camDistance * Math.cos(yaw);
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(player.position);
+
+        var wl = document.getElementById('fw-waterLevel');
+        var ut = document.getElementById('fw-underTimer');
+        if (wl) wl.innerText = waterY.toFixed(2);
+        if (ut) ut.innerText = underWaterTime.toFixed(1);
+
+        renderer.render(scene, camera);
+      }
+
+      floodGameInstance = {
+        resume: function() {
+          isActive = true;
+          if (!animFrameId) animate();
+        },
+        pause: function() {
+          isActive = false;
+          if (animFrameId) {
+            cancelAnimationFrame(animFrameId);
+            animFrameId = null;
+          }
+        },
+        destroy: function() {
+          isActive = false;
+          if (animFrameId) {
+            cancelAnimationFrame(animFrameId);
+            animFrameId = null;
+          }
+          window.removeEventListener('resize', onResize);
+          if (renderer) {
+            renderer.dispose();
+            if (renderer.domElement && renderer.domElement.parentNode) {
+              renderer.domElement.parentNode.removeChild(renderer.domElement);
+            }
+          }
+          while (container.firstChild) {
+            container.removeChild(container.firstChild);
+          }
+          floodGameInitialized = false;
+          floodGameInstance = null;
+        }
+      };
+
+      floodGameInitialized = true;
+      animate();
+    }
+
+    function closeFloodGame() {
+      const overlay = document.getElementById('flood-game-overlay');
+      overlay.classList.add('hidden');
+      if (floodGameInstance) {
+        floodGameInstance.pause();
+      }
+      // 退出全屏
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitFullscreenElement) {
+        document.webkitExitFullscreen();
+      }
+      setTimeout(() => {
+        if (floodGameInstance && !overlay.classList.contains('hidden') === false) {
+          if (floodGameInstance.destroy) {
+            floodGameInstance.destroy();
+          }
+        }
+      }, 300);
+    }
+
+    // 暴露全局函数
+    window.openFloodGame = openFloodGame;
+    window.closeFloodGame = closeFloodGame;
+    window.openGame = openGame;
+    window.closeGame = closeGame;
+  </script>
+
+</body>
+</html>
